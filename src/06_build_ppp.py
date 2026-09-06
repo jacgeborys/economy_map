@@ -284,6 +284,24 @@ def main():
     out_df = pd.DataFrame(rows)
     out_df = out_df.sort_values(["iso2", "year"])
 
+    # ── 6b. Append unified IMF PLI (same basket for all countries) ────────
+    print("\n6b. Adding unified IMF-derived PLI for all countries...")
+
+    def _get_imf_pli(row):
+        key = (row["iso2"], int(row["year"]))
+        pli = imf_pli_eu27.get(key)
+        if pli is not None and pli > 0:
+            wage = row["wage_median_eur"]
+            return pd.Series({"pli_imf": round(pli, 1),
+                              "wage_median_ppp_imf": round(wage * 100 / pli)})
+        return pd.Series({"pli_imf": None, "wage_median_ppp_imf": None})
+
+    imf_cols = out_df.apply(_get_imf_pli, axis=1)
+    out_df = pd.concat([out_df, imf_cols], axis=1)
+
+    imf_valid = out_df[out_df.pli_imf.notna()]
+    print(f"   {len(imf_valid)} rows with unified IMF PLI")
+
     out_path = os.path.join(DATA_DIR, "median_wages_ppp.csv")
     out_df.to_csv(out_path, index=False)
 
@@ -320,6 +338,20 @@ def main():
         if not r.empty:
             r = r.iloc[0]
             print(f"    {iso}: €{int(r.wage_median_ppp):>5,} PPP")
+
+    # Unified IMF comparison
+    print(f"\n  Eurostat vs unified IMF PLI comparison (2024):")
+    for iso in ["DE", "PL", "ES", "IT", "GB", "CH", "NO", "GR", "PT", "RU", "UA"]:
+        r = out_df[(out_df.iso2 == iso) & (out_df.year == 2024)]
+        if not r.empty:
+            r = r.iloc[0]
+            pli_mix = r.pli if pd.notna(r.pli) else "n/a"
+            pli_imf = r.pli_imf if pd.notna(r.pli_imf) else "n/a"
+            ppp_mix = f"€{int(r.wage_median_ppp):,}" if pd.notna(r.wage_median_ppp) else "n/a"
+            ppp_imf = f"€{int(r.wage_median_ppp_imf):,}" if pd.notna(r.wage_median_ppp_imf) else "n/a"
+            src = r.pli_source if pd.notna(r.pli_source) else ""
+            print(f"    {iso}: PLI {pli_mix:>5} ({src:>12}) vs {pli_imf:>5} (imf_unified)"
+                  f"  →  PPP {ppp_mix:>7} vs {ppp_imf:>7}")
 
 
 if __name__ == "__main__":

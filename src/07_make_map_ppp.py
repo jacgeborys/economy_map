@@ -255,12 +255,19 @@ for i, yr in enumerate(years):
         continue
     break
 
+# Prepend 1s hook showing 2026 (current year) to grab attention on autoplay
+HOOK_YEAR = 2026
+hook_idx = (HOOK_YEAR - START_YEAR) * INTERP  # index of 2026 Jan in sequence
+hook_count = FPS  # 1 second
+if hook_idx < len(frame_seq):
+    frame_seq = [frame_seq[hook_idx]] * hook_count + frame_seq
+
 hold_count = int(FPS * HOLD_SECS)
 last = frame_seq[-1]
 frame_seq.extend([last] * hold_count)
 
 total = len(frame_seq)
-print(f"  {total} frames ({len(years)}yr x {INTERP} steps + {hold_count} hold)")
+print(f"  {total} frames ({hook_count} hook + {len(years)}yr x {INTERP} steps + {hold_count} hold)")
 print(f"  Duration: {total/FPS:.1f}s at {FPS}fps")
 
 # ── 5. colormap ──────────────────────────────────────────────────────────
