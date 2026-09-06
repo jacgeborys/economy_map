@@ -255,17 +255,12 @@ for i, yr in enumerate(years):
         continue
     break
 
-# Prepend 1s hook showing final frame (2031) as thumbnail
-hook_frame = frame_seq[-1]  # last data frame (2031 Jan)
-hook_count = FPS  # 1 second
-frame_seq = [hook_frame] * hook_count + frame_seq
-
 hold_count = int(FPS * HOLD_SECS)
 last = frame_seq[-1]
 frame_seq.extend([last] * hold_count)
 
 total = len(frame_seq)
-print(f"  {total} frames ({hook_count} hook + {len(years)}yr x {INTERP} steps + {hold_count} hold)")
+print(f"  {total} frames ({len(years)}yr x {INTERP} steps + {hold_count} hold + 1s hook at stitch)")
 print(f"  Duration: {total/FPS:.1f}s at {FPS}fps")
 
 # ── 5. colormap ──────────────────────────────────────────────────────────
@@ -538,19 +533,26 @@ if not _args.first_last:
         os.path.join(FRAMES, f) for f in os.listdir(FRAMES) if f.startswith("frame_")
     )
 
+    # Prepend 1s of the last rendered frame as a hook/thumbnail
+    hook_count = FPS  # 1 second
+    last_frame_img = imageio.imread(frame_files[-1])
+
     writer = imageio.get_writer(
         video_path, fps=FPS, codec="libx264",
         pixelformat="yuv420p", output_params=["-crf", "15"],
     )
+    for _ in range(hook_count):
+        writer.append_data(last_frame_img)
     for path in frame_files:
         writer.append_data(imageio.imread(path))
     writer.close()
 
+    total_frames = len(frame_files) + hook_count
     size_mb = os.path.getsize(video_path) / 1_048_576
     print(f"\nDone!")
     print(f"  Video:   {video_path}  ({size_mb:.1f} MB)")
-    print(f"  Frames:  {len(frame_files)} PNGs in {FRAMES}")
-    print(f"  Length:  {len(frame_files)/FPS:.1f}s at {FPS}fps")
+    print(f"  Frames:  {total_frames} ({hook_count} hook + {len(frame_files)} rendered)")
+    print(f"  Length:  {total_frames/FPS:.1f}s at {FPS}fps")
     print(f"  Size:    {int(FIG_W*DPI)}x{int(FIG_H*DPI)} (LinkedIn portrait)")
 else:
     print(f"\nDone! First and last frames saved in {FRAMES}")
