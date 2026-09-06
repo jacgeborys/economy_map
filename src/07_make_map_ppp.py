@@ -255,12 +255,10 @@ for i, yr in enumerate(years):
         continue
     break
 
-# Prepend 1s hook showing 2026 (current year) to grab attention on autoplay
-HOOK_YEAR = 2026
-hook_idx = (HOOK_YEAR - START_YEAR) * INTERP  # index of 2026 Jan in sequence
+# Prepend 1s hook showing final frame (2031) as thumbnail
+hook_frame = frame_seq[-1]  # last data frame (2031 Jan)
 hook_count = FPS  # 1 second
-if hook_idx < len(frame_seq):
-    frame_seq = [frame_seq[hook_idx]] * hook_count + frame_seq
+frame_seq = [hook_frame] * hook_count + frame_seq
 
 hold_count = int(FPS * HOLD_SECS)
 last = frame_seq[-1]
